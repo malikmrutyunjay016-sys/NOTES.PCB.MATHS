@@ -411,8 +411,9 @@ export default function App() {
 
     // If units were parsed (Theory paper), update locally & persist
     if (initialUnits && initialUnits.length > 0) {
-      const createdUnits: Unit[] = initialUnits.map((u) => ({
-        id: `unit-${finalizedCourse.id}-${u.unitNumber}-${Date.now().toString(36)}`,
+      const nowTs = Date.now().toString(36);
+      const createdUnits: Unit[] = initialUnits.map((u, idx) => ({
+        id: `unit-${finalizedCourse.id}-${u.unitNumber}-${idx}-${nowTs}-${Math.random().toString(36).slice(2, 6)}`,
         ...u,
         createdBy: currentUser?.uid || 'admin-creator',
         createdAt: new Date().toISOString(),

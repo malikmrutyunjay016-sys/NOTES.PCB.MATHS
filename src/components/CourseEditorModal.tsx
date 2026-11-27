@@ -792,8 +792,8 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                     <span>{parsedUnits.length} Units Extracted (Unit I, II, III, IV) — Study Notes Ready</span>
                   </div>
                   <div className="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
-                    {parsedUnits.map((u: any) => (
-                      <div key={u.unitNumber} className="p-2.5 rounded bg-stone-900 border border-stone-800 text-xs">
+                    {parsedUnits.map((u: any, idx: number) => (
+                      <div key={`parsed-unit-${u.unitNumber}-${idx}`} className="p-2.5 rounded bg-stone-900 border border-stone-800 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-amber-300">
                             {u.title.startsWith('Unit') ? u.title : `Unit ${u.romanNumeral || u.unitNumber}: ${u.title}`}
