@@ -998,12 +998,6 @@ export default function App() {
                   setIsAddQuestionOpen(true);
                 }}
                 onUpdateUnitNotes={handleUpdateUnitNotes}
-                onAskQuestionAboutUnit={(unit) => {
-                  setSelectedUnit(unit);
-                  setAddQuestionDefaultUnitId(unit.id);
-                  setAddQuestionDefaultMarks(undefined);
-                  setIsAddQuestionOpen(true);
-                }}
                 onOpenEditCourse={() => {
                   setCourseToEdit(selectedCourse);
                   setIsCourseEditorOpen(true);

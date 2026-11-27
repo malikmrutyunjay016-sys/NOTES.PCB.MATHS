@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   BookOpen,
   Sparkles,
-  HelpCircle,
   Plus,
   FileText,
   Layers,
@@ -40,7 +39,6 @@ interface UnitNotesViewProps {
   isAdmin: boolean;
   onOpenAddQuestion: (unitId: string) => void;
   onUpdateUnitNotes: (unitId: string, newNotes: string) => Promise<void>;
-  onAskQuestionAboutUnit: (unit: Unit) => void;
   onOpenEditCourse?: () => void;
   onSaveQuestion?: (q: Omit<Question, 'id' | 'createdAt'>) => Promise<void>;
   onEditQuestion?: (q: Question) => void;
@@ -61,7 +59,6 @@ export const UnitNotesView: React.FC<UnitNotesViewProps> = ({
   isAdmin,
   onOpenAddQuestion,
   onUpdateUnitNotes,
-  onAskQuestionAboutUnit,
   onOpenEditCourse,
   onSaveQuestion,
   onEditQuestion,
@@ -265,36 +262,30 @@ export const UnitNotesView: React.FC<UnitNotesViewProps> = ({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {isAdmin && onEditUnit && (
-                  <button
-                    type="button"
-                    onClick={() => onEditUnit(currentUnit)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold border border-amber-500/40 transition-colors shadow"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit Unit</span>
-                  </button>
-                )}
-                {isAdmin && onDeleteUnit && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteUnit(currentUnit)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold border border-rose-500/30 transition-colors shadow"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove Unit</span>
-                  </button>
-                )}
-                {/* Ask Question on this Unit */}
-                <button
-                  onClick={() => onAskQuestionAboutUnit(currentUnit)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold border border-stone-700 transition-colors shadow"
-                >
-                  <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Ask AI on Unit</span>
-                </button>
-              </div>
+              {isAdmin && (onEditUnit || onDeleteUnit) && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {onEditUnit && (
+                    <button
+                      type="button"
+                      onClick={() => onEditUnit(currentUnit)}
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold border border-amber-500/40 transition-colors shadow"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Unit</span>
+                    </button>
+                  )}
+                  {onDeleteUnit && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteUnit(currentUnit)}
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold border border-rose-500/30 transition-colors shadow"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove Unit</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
