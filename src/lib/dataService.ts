@@ -206,14 +206,16 @@ export function subscribeUnits(
 export async function createOrUpdateUnit(unit: Unit): Promise<void> {
   const path = `units/${unit.id}`;
   try {
+    const safeUnitNumber = Math.max(1, Math.trunc(Number(unit.unitNumber) || 1));
+    const ownerUid = (unit.createdBy || auth.currentUser?.uid || 'admin-creator').slice(0, 128);
     const payload = {
-      courseId: unit.courseId,
-      unitNumber: Number(unit.unitNumber),
-      title: unit.title.slice(0, 200),
+      courseId: unit.courseId.slice(0, 128),
+      unitNumber: safeUnitNumber,
+      title: unit.title.trim().slice(0, 200),
       topics: (unit.topics || '').slice(0, 5000),
       notes: (unit.notes || '').slice(0, 100000),
       summary: (unit.summary || '').slice(0, 5000),
-      createdBy: unit.createdBy,
+      createdBy: ownerUid,
       createdAt: unit.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -425,10 +427,13 @@ export async function updateQuestion(q: Question): Promise<void> {
         await deleteChunks('questions', q.id);
         payload.pdfDataUrl = q.pdfDataUrl;
       } else {
-        const chunkCount = await saveChunkedData('questions', q.id, q.pdfDataUrl, ownerUid);
+        const chunkOwnerUid = auth.currentUser?.uid || ownerUid;
+        const chunkCount = await saveChunkedData('questions', q.id, q.pdfDataUrl, chunkOwnerUid);
         payload.pdfDataUrl = CHUNKED_PDF_MARKER;
         payload.pdfChunkCount = chunkCount;
       }
+    } else {
+      await deleteChunks('questions', q.id);
     }
     if (q.pdfFileName) {
       payload.pdfFileName = q.pdfFileName.slice(0, 255);

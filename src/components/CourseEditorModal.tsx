@@ -16,6 +16,7 @@ import {
   HelpCircle,
   Trash2,
   Code2,
+  Edit3,
 } from 'lucide-react';
 import { Course, Unit, ANSWER_FORMATS } from '../types';
 import {
@@ -27,6 +28,9 @@ interface CourseEditorModalProps {
   isOpen: boolean;
   onClose: () => void;
   courseToEdit?: Course | null;
+  existingUnits?: Unit[];
+  onEditUnit?: (unit: Unit) => void;
+  onDeleteUnit?: (unit: Unit) => void;
   onSaveCourse: (
     course: Course,
     initialUnits?: Array<Omit<Unit, 'id' | 'createdAt'>>,
@@ -39,6 +43,9 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
   isOpen,
   onClose,
   courseToEdit,
+  existingUnits = [],
+  onEditUnit,
+  onDeleteUnit,
   onSaveCourse,
   userId,
 }) => {
@@ -625,8 +632,71 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           )}
 
           {paperType === 'theory' ? (
-            /* Upload Syllabus (PDF / Photo / Text) */
-            <div className="space-y-3 bg-stone-850 p-4 rounded-xl border border-stone-800">
+            <div className="space-y-4">
+              {courseToEdit && existingUnits.length > 0 && (onEditUnit || onDeleteUnit) && (
+                <div className="space-y-2.5 bg-stone-950/60 p-4 rounded-xl border border-stone-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-mono text-amber-400 uppercase font-semibold">
+                      <Layers className="w-4 h-4" />
+                      <span>Manage Existing Units ({existingUnits.length})</span>
+                    </div>
+                    <span className="text-[10px] font-mono text-stone-400">Admin Only</span>
+                  </div>
+                  <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                    {[...existingUnits]
+                      .sort((a, b) => a.unitNumber - b.unitNumber)
+                      .map((unit) => (
+                        <div
+                          key={unit.id}
+                          className="p-2.5 rounded-lg bg-stone-900 border border-stone-800 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold shrink-0">
+                                Unit {ROMAN_NUMERALS[unit.unitNumber - 1] || unit.unitNumber}
+                              </span>
+                              <span className="text-xs font-semibold text-stone-100 truncate">
+                                {unit.title}
+                              </span>
+                            </div>
+                            {unit.topics && (
+                              <p className="text-[11px] text-stone-400 font-mono mt-1 truncate">
+                                {unit.topics}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {onEditUnit && (
+                              <button
+                                type="button"
+                                onClick={() => onEditUnit(unit)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-amber-500/20 text-stone-200 hover:text-amber-300 border border-stone-700 hover:border-amber-500/40 text-[11px] font-semibold transition-colors"
+                                title={`Edit ${unit.title}`}
+                              >
+                                <Edit3 className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                            )}
+                            {onDeleteUnit && (
+                              <button
+                                type="button"
+                                onClick={() => onDeleteUnit(unit)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-rose-500/20 text-stone-300 hover:text-rose-300 border border-stone-700 hover:border-rose-500/40 text-[11px] font-semibold transition-colors"
+                                title={`Remove ${unit.title}`}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Upload Syllabus (PDF / Photo / Text) */}
+              <div className="space-y-3 bg-stone-850 p-4 rounded-xl border border-stone-800">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <label className="text-xs font-mono text-stone-200 uppercase font-semibold flex items-center gap-1.5">
@@ -738,6 +808,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   </div>
                 </div>
               )}
+              </div>
             </div>
           ) : (
             /* Practical Question Paper (Optional Photo / PDF Extraction) */

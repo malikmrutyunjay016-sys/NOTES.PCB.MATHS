@@ -12,6 +12,7 @@ import {
   Globe,
   ExternalLink,
   Trash2,
+  Edit3,
 } from 'lucide-react';
 import { Course, Unit, Book, Question, getSectionForMarks } from '../types';
 import { MarkdownView } from './MarkdownView';
@@ -42,7 +43,10 @@ interface UnitNotesViewProps {
   onAskQuestionAboutUnit: (unit: Unit) => void;
   onOpenEditCourse?: () => void;
   onSaveQuestion?: (q: Omit<Question, 'id' | 'createdAt'>) => Promise<void>;
+  onEditQuestion?: (q: Question) => void;
   onDeleteQuestion?: (questionId: string) => Promise<void>;
+  onEditUnit?: (unit: Unit) => void;
+  onDeleteUnit?: (unit: Unit) => void;
   userId?: string;
   userName?: string;
 }
@@ -60,7 +64,10 @@ export const UnitNotesView: React.FC<UnitNotesViewProps> = ({
   onAskQuestionAboutUnit,
   onOpenEditCourse,
   onSaveQuestion,
+  onEditQuestion,
   onDeleteQuestion,
+  onEditUnit,
+  onDeleteUnit,
   userId,
   userName,
 }) => {
@@ -154,37 +161,78 @@ export const UnitNotesView: React.FC<UnitNotesViewProps> = ({
           {sortedUnits.map((unit) => {
             const isSelected = currentUnit?.id === unit.id;
             return (
-              <button
+              <div
                 key={unit.id}
-                onClick={() => onSelectUnit(unit)}
-                className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-left transition-all flex items-center gap-3 ${
+                className={`flex-shrink-0 rounded-xl transition-all flex items-center ${
                   isSelected
                     ? 'bg-amber-500 text-stone-950 font-semibold shadow-md'
                     : 'bg-stone-800/80 hover:bg-stone-800 text-stone-300'
                 }`}
               >
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono font-bold shrink-0 ${
-                    isSelected ? 'bg-stone-950 text-amber-400' : 'bg-stone-700 text-stone-300'
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => onSelectUnit(unit)}
+                  className="px-4 py-2.5 text-left flex items-center gap-3"
                 >
-                  {toRoman(unit.unitNumber)}
-                </div>
-                <div className="text-left">
-                  <div className="text-xs truncate max-w-[180px] sm:max-w-[220px] font-medium">
-                    {unit.title}
+                  <div
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono font-bold shrink-0 ${
+                      isSelected ? 'bg-stone-950 text-amber-400' : 'bg-stone-700 text-stone-300'
+                    }`}
+                  >
+                    {toRoman(unit.unitNumber)}
                   </div>
-                  {unit.topics && (
-                    <div
-                      className={`text-[10px] truncate max-w-[180px] sm:max-w-[220px] ${
-                        isSelected ? 'text-stone-900/80' : 'text-stone-400'
-                      }`}
-                    >
-                      {unit.topics}
+                  <div className="text-left">
+                    <div className="text-xs truncate max-w-[180px] sm:max-w-[220px] font-medium">
+                      {unit.title}
                     </div>
-                  )}
-                </div>
-              </button>
+                    {unit.topics && (
+                      <div
+                        className={`text-[10px] truncate max-w-[180px] sm:max-w-[220px] ${
+                          isSelected ? 'text-stone-900/80' : 'text-stone-400'
+                        }`}
+                      >
+                        {unit.topics}
+                      </div>
+                    )}
+                  </div>
+                </button>
+                {isAdmin && (onEditUnit || onDeleteUnit) && (
+                  <div
+                    className={`flex items-center gap-0.5 pr-2 border-l ${
+                      isSelected ? 'border-stone-950/20' : 'border-stone-700/80'
+                    } pl-1.5`}
+                  >
+                    {onEditUnit && (
+                      <button
+                        type="button"
+                        onClick={() => onEditUnit(unit)}
+                        title={`Edit ${unit.title}`}
+                        className={`p-1.5 rounded-lg transition-colors ${
+                          isSelected
+                            ? 'text-stone-900 hover:bg-stone-950/15'
+                            : 'text-stone-400 hover:text-amber-300 hover:bg-stone-700'
+                        }`}
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {onDeleteUnit && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteUnit(unit)}
+                        title={`Remove ${unit.title}`}
+                        className={`p-1.5 rounded-lg transition-colors ${
+                          isSelected
+                            ? 'text-stone-900 hover:text-rose-900 hover:bg-rose-500/20'
+                            : 'text-stone-400 hover:text-rose-400 hover:bg-rose-500/15'
+                        }`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -218,6 +266,26 @@ export const UnitNotesView: React.FC<UnitNotesViewProps> = ({
 
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {isAdmin && onEditUnit && (
+                  <button
+                    type="button"
+                    onClick={() => onEditUnit(currentUnit)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold border border-amber-500/40 transition-colors shadow"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Edit Unit</span>
+                  </button>
+                )}
+                {isAdmin && onDeleteUnit && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteUnit(currentUnit)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold border border-rose-500/30 transition-colors shadow"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove Unit</span>
+                  </button>
+                )}
                 {/* Ask Question on this Unit */}
                 <button
                   onClick={() => onAskQuestionAboutUnit(currentUnit)}
@@ -298,6 +366,27 @@ export const UnitNotesView: React.FC<UnitNotesViewProps> = ({
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">
+                                  {isAdmin && onEditQuestion && (
+                                    <span
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onEditQuestion(q);
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          onEditQuestion(q);
+                                        }
+                                      }}
+                                      className="p-1.5 rounded-lg text-stone-400 hover:text-amber-700 hover:bg-amber-50 transition-colors"
+                                      title="Edit Question"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                    </span>
+                                  )}
                                   {isAdmin && onDeleteQuestion && (
                                     <span
                                       role="button"

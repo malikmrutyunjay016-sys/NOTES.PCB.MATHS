@@ -173,14 +173,13 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(courseId) && (isAdmin() || existing().createdBy == request.auth.uid);
     }
 
-    // Units collection
+    // Units collection (Admin-only create, edit, and delete)
     match /units/{unitId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && isValidId(unitId) && (isAdmin() || incoming().createdBy == request.auth.uid) && isValidUnit(incoming());
-      allow update: if isSignedIn() && isValidId(unitId) && (isAdmin() || existing().createdBy == request.auth.uid) && isValidUnit(incoming()) &&
-        (incoming().createdBy == existing().createdBy || isAdmin()) &&
+      allow create: if isSignedIn() && isValidId(unitId) && isAdmin() && isValidUnit(incoming());
+      allow update: if isSignedIn() && isValidId(unitId) && isAdmin() && isValidUnit(incoming()) &&
         incoming().courseId == existing().courseId;
-      allow delete: if isSignedIn() && isValidId(unitId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow delete: if isSignedIn() && isValidId(unitId) && isAdmin();
     }
 
     // Books collection

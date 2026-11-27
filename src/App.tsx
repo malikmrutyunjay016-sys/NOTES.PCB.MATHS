@@ -19,6 +19,7 @@ import {
   Trash2,
   ArrowLeft,
   Users,
+  Edit3,
 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import {
@@ -38,6 +39,7 @@ import {
   createOrUpdateCourse,
   deleteCourse,
   createOrUpdateUnit,
+  deleteUnit,
   createBook,
   deleteBook,
   createQuestion,
@@ -67,9 +69,12 @@ import { WordNotesTabView } from './components/WordNotesTabView';
 import { BookManagerModal } from './components/BookManagerModal';
 import { CourseEditorModal } from './components/CourseEditorModal';
 import { AddQuestionModal } from './components/AddQuestionModal';
+import { EditQuestionModal } from './components/EditQuestionModal';
+import { EditUnitModal } from './components/EditUnitModal';
 import { MobileFooterNav } from './components/MobileFooterNav';
 import { MarkdownView } from './components/MarkdownView';
 import { AnswerDocumentViewer } from './components/AnswerDocumentViewer';
+import { LatexText } from './components/LatexText';
 import { HomePage } from './components/HomePage';
 import { PracticalQuestionsView } from './components/PracticalQuestionsView';
 import { ExtractedPracticalQuestion } from './lib/practicalExtraction';
@@ -103,8 +108,12 @@ export default function App() {
   const [addQuestionDefaultUnitId, setAddQuestionDefaultUnitId] = useState<string | undefined>(undefined);
   const [addQuestionDefaultMarks, setAddQuestionDefaultMarks] = useState<number | undefined>(undefined);
   const [expandedMarksQuestions, setExpandedMarksQuestions] = useState<Record<string, boolean>>({});
+  const [questionToEdit, setQuestionToEdit] = useState<Question | null>(null);
   const [questionToDelete, setQuestionToDelete] = useState<Question | null>(null);
   const [isDeletingQuestion, setIsDeletingQuestion] = useState<boolean>(false);
+  const [unitToEdit, setUnitToEdit] = useState<Unit | null>(null);
+  const [unitToDelete, setUnitToDelete] = useState<Unit | null>(null);
+  const [isDeletingUnit, setIsDeletingUnit] = useState<boolean>(false);
   const [isAdminAuthModalOpen, setIsAdminAuthModalOpen] = useState<boolean>(false);
   const [isAdminDocVerified, setIsAdminDocVerified] = useState<boolean>(false);
   const [verificationBannerNotice, setVerificationBannerNotice] = useState<string | null>(null);
@@ -587,8 +596,9 @@ export default function App() {
     }
   };
 
-  // Handler for Unit Note Updates
+  // Handler for Unit Note Updates (Admin Only)
   const handleUpdateUnitNotes = async (unitId: string, newNotes: string) => {
+    if (!isAdmin) return;
     setUnits((prev) =>
       prev.map((u) => (u.id === unitId ? { ...u, notes: newNotes, updatedAt: new Date().toISOString() } : u))
     );
@@ -603,6 +613,40 @@ export default function App() {
         });
       } catch (err) {
         console.warn('Firestore update unit note notice:', err);
+      }
+    }
+  };
+
+  // Handler for Editing a Unit (Admin Only)
+  const handleUpdateUnit = async (updatedUnit: Unit) => {
+    if (!isAdmin) return;
+    setUnits((prev) =>
+      prev
+        .map((u) => (u.id === updatedUnit.id ? updatedUnit : u))
+        .sort((a, b) => a.unitNumber - b.unitNumber)
+    );
+    setSelectedUnit((prev) => (prev?.id === updatedUnit.id ? updatedUnit : prev));
+
+    if (currentUser) {
+      await createOrUpdateUnit(updatedUnit);
+    }
+  };
+
+  // Handler for Removing a Unit from a Course/Paper (Admin Only)
+  const handleDeleteUnit = async (unitId: string) => {
+    if (!isAdmin) return;
+    const remainingCourseUnits = units
+      .filter((u) => u.id !== unitId && (!selectedCourse || u.courseId === selectedCourse.id))
+      .sort((a, b) => a.unitNumber - b.unitNumber);
+
+    setUnits((prev) => prev.filter((u) => u.id !== unitId));
+    setSelectedUnit((prev) => (prev?.id === unitId ? remainingCourseUnits[0] || null : prev));
+
+    if (currentUser) {
+      try {
+        await deleteUnit(unitId);
+      } catch (err) {
+        console.warn('Firestore unit delete notice:', err);
       }
     }
   };
@@ -964,6 +1008,7 @@ export default function App() {
                   setIsCourseEditorOpen(true);
                 }}
                 onSaveQuestion={handleSaveQuestion}
+                onEditQuestion={isAdmin ? (q) => setQuestionToEdit(q) : undefined}
                 onDeleteQuestion={
                   isAdmin
                     ? async (questionId) => {
@@ -972,6 +1017,8 @@ export default function App() {
                       }
                     : undefined
                 }
+                onEditUnit={isAdmin ? (unit) => setUnitToEdit(unit) : undefined}
+                onDeleteUnit={isAdmin ? (unit) => setUnitToDelete(unit) : undefined}
                 userId={currentUser?.uid || 'guest-admin'}
                 userName={resolvedUserName || 'Course Admin'}
               />
@@ -1062,7 +1109,7 @@ export default function App() {
                                 </span>
                                 <div>
                                   <div className="font-semibold text-stone-900 text-sm leading-snug">
-                                    {q.question}
+                                    <LatexText text={q.question} />
                                   </div>
                                   <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-stone-500 font-mono">
                                     <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
@@ -1081,25 +1128,46 @@ export default function App() {
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {isAdmin && (
-                                  <span
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setQuestionToDelete(q);
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
+                                  <>
+                                    <span
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setQuestionToEdit(q);
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          setQuestionToEdit(q);
+                                        }
+                                      }}
+                                      className="p-1.5 rounded-lg text-stone-400 hover:text-amber-700 hover:bg-amber-50 transition-colors"
+                                      title="Edit Question"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={(e) => {
                                         e.stopPropagation();
                                         setQuestionToDelete(q);
-                                      }
-                                    }}
-                                    className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                                    title={q.pdfDataUrl ? 'Delete PDF' : 'Delete Question'}
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </span>
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          setQuestionToDelete(q);
+                                        }
+                                      }}
+                                      className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                      title={q.pdfDataUrl ? 'Delete PDF' : 'Delete Question'}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </span>
+                                  </>
                                 )}
                                 <div className="p-1 text-stone-400">
                                   {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1234,11 +1302,16 @@ export default function App() {
         />
       )}
 
-      {isCourseEditorOpen && (
+      {isAdmin && isCourseEditorOpen && (
         <CourseEditorModal
           isOpen={isCourseEditorOpen}
           onClose={() => setIsCourseEditorOpen(false)}
           courseToEdit={courseToEdit}
+          existingUnits={
+            courseToEdit ? units.filter((u) => u.courseId === courseToEdit.id) : []
+          }
+          onEditUnit={(unit) => setUnitToEdit(unit)}
+          onDeleteUnit={(unit) => setUnitToDelete(unit)}
           onSaveCourse={handleSaveCourse}
           userId={currentUser?.uid || 'guest-admin'}
         />
@@ -1256,6 +1329,17 @@ export default function App() {
           onSaveQuestion={handleSaveQuestion}
           userId={currentUser?.uid || 'guest-admin'}
           userName={resolvedUserName || 'Course Admin'}
+        />
+      )}
+
+      {isAdmin && questionToEdit && (
+        <EditQuestionModal
+          key={questionToEdit.id}
+          isOpen={true}
+          onClose={() => setQuestionToEdit(null)}
+          question={questionToEdit}
+          units={currentUnits}
+          onUpdateQuestion={handleUpdateQuestion}
         />
       )}
 
@@ -1316,6 +1400,78 @@ export default function App() {
                   : questionToDelete.pdfDataUrl
                   ? 'Delete PDF'
                   : 'Delete Question'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && unitToEdit && (
+        <EditUnitModal
+          key={unitToEdit.id}
+          isOpen={true}
+          onClose={() => setUnitToEdit(null)}
+          unit={unitToEdit}
+          courseLabel={
+            selectedCourse ? `${selectedCourse.code}: ${selectedCourse.title}` : undefined
+          }
+          onUpdateUnit={handleUpdateUnit}
+        />
+      )}
+
+      {isAdmin && unitToDelete && (
+        <div
+          className="fixed inset-0 z-[60] bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            if (!isDeletingUnit) setUnitToDelete(null);
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl border border-stone-200 max-w-md w-full p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-serif font-bold text-stone-900">
+                  Confirm Remove Unit
+                </h3>
+                <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                  Are you sure you want to permanently remove{' '}
+                  <span className="font-semibold text-stone-900 break-words">
+                    {unitToDelete.title}
+                  </span>{' '}
+                  from this course/paper? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-stone-100">
+              <button
+                type="button"
+                disabled={isDeletingUnit}
+                onClick={() => setUnitToDelete(null)}
+                className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-100 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingUnit}
+                onClick={async () => {
+                  try {
+                    setIsDeletingUnit(true);
+                    await handleDeleteUnit(unitToDelete.id);
+                    setUnitToDelete(null);
+                  } finally {
+                    setIsDeletingUnit(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+              >
+                {isDeletingUnit ? 'Removing...' : 'Remove Unit'}
               </button>
             </div>
           </div>
